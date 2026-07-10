@@ -8,6 +8,9 @@ services:
     environment:
       - PYTHONPATH=/app/backend
     restart: always
+    command: ["sh", "-c", "sleep 5 && opentelemetry-instrument uvicorn backend.main:app --host 0.0.0.0 --port 8000"]
+    depends_on:
+      - collector
 
 # El nuevo contenedor de tu interfaz visual
   frontend:
@@ -19,3 +22,15 @@ services:
     depends_on:
       - backend
     restart: always
+
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.100.0
+    container_name: collector
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "8888:8888"
+      - "8889:8889"
